@@ -348,7 +348,7 @@ document.addEventListener('click',async e=>{
     catTarget=cats[+d.cdel];if(catTarget==null)return;delMode='cat';
     const l=items.filter(i=>i.categoria===catTarget),who=l.flatMap(names);
     $('#ddT').textContent='Eliminare la categoria?';
-    $('#ddText').innerHTML=`<b>${esc(catTarget)}</b>: si eliminano ${l.length===1?'1 voce':l.length+' voci'}.`+(who.length?`<br><span style="color:var(--red);font-weight:600">Si cancellano anche ${who.length===1?'la prenotazione':'le prenotazioni'} di ${esc(who.join(', '))}. Ricordati di avvisare queste persone.</span>`:'');
+    $('#ddText').innerHTML=`<b>${esc(catTarget)}</b>: ${l.length===1?'si elimina 1 voce':'si eliminano '+l.length+' voci'}.`+(who.length?`<br><span style="color:var(--red);font-weight:600">${who.length===1?'Si cancella anche la prenotazione':'Si cancellano anche le prenotazioni'} di ${esc(who.join(', '))}. Ricordati di avvisare ${who.length===1?'questa persona':'queste persone'}.</span>`:'');
     openD('#dlgDel');setTimeout(()=>$('#ddOk').focus(),60);
   }else if(t.id==='ddOk'){
     if(delMode==='voce'&&target){if(await adminCall('apericena_admin_elimina',{p_id:target.id},'Eliminata: '+target.voce))closeD()}
