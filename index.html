@@ -300,6 +300,51 @@ function parseBulk(text,defCat){
   }
   return out;
 }
+// --- CSV ---
+function csvCell(v){v=String(v??'');return /[";\n\r,]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function exportCsv(){
+  const rows=[['categoria','voce','nota','posti','prenotati']].concat(items.map(i=>[i.categoria,i.voce,i.nota||'',i.posti,names(i).join(', ')]));
+  const csv='﻿'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='apericena-voci-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+  toast(`Esportate ${items.length} voci.`);
+}
+function parseCsv(text){
+  text=String(text).replace(/^﻿/,'');
+  const first=text.split(/\r?\n/,1)[0];
+  const d=(first.match(/;/g)||[]).length>=(first.match(/,/g)||[]).length?';':',';
+  const rows=[];let row=[],cell='',q=false;
+  for(let k=0;k<text.length;k++){
+    const c=text[k];
+    if(q){if(c==='"'){if(text[k+1]==='"'){cell+='"';k++}else q=false}else cell+=c}
+    else if(c==='"')q=true;
+    else if(c===d){row.push(cell);cell=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[k+1]==='\n')k++;row.push(cell);rows.push(row);row=[];cell=''}
+    else cell+=c;
+  }
+  if(cell||row.length){row.push(cell);rows.push(row)}
+  return rows.map(r=>r.map(s=>s.trim())).filter(r=>r.some(Boolean));
+}
+function csvToLines(text){
+  const rows=parseCsv(text);if(!rows.length)return {lines:'',count:0};
+  const h=rows[0].map(s=>s.toLowerCase());
+  const col=(...k)=>h.findIndex(x=>k.some(y=>x.startsWith(y)));
+  let ic=col('categ'),iv=col('voce','cosa','nome'),inn=col('nota','note'),ip=col('posti','quant','persone','n.');
+  let data=rows;
+  if(iv>=0)data=rows.slice(1);else{ic=0;iv=1;inn=2;ip=3}
+  const out=[];let cur=null,count=0;
+  for(const r of data){
+    const v=(r[iv]||'').replace(/[()]/g,'').replace(/:+$/,'').trim();if(!v)continue;
+    const c=ic>=0?(r[ic]||'').replace(/:$/,''):'';
+    if(c&&c!==cur){out.push(c+':');cur=c}
+    const p=parseInt(ip>=0?r[ip]:'',10);
+    const nt=(inn>=0?r[inn]:'').replace(/[()]/g,'');
+    out.push(v+(p>1?' x'+Math.min(p,50):'')+(nt?' ('+nt+')':''));count++;
+  }
+  return {lines:out.join('\n'),count};
+}
+
 function addCat(){const sel=$('#aCat').value;return sel==='__new'?$('#aNewCat').value.trim():sel}
 function updatePreview(){
   const box=$('#addPrev');if(!box)return;
@@ -327,6 +372,9 @@ function renderAdmin(){
   <p class="note" style="margin-top:4px"><b>x3</b> alla fine = 3 persone possono portarla · tra <b>(parentesi)</b> = nota · una riga che finisce con <b>:</b> cambia categoria per le righe sotto. Puoi incollare una lista intera.</p>
   <div id="addPrev" style="margin-top:10px;display:grid;gap:4px"></div>
   <div class="row"><button class="go" id="addBtn" disabled>Aggiungi voci</button></div></form>
+  <h3>File CSV</h3>
+  <div class="row" style="justify-content:flex-start;margin-top:8px"><button class="ghost small" id="csvOut">Esporta CSV (${items.length===1?'1 voce':items.length+' voci'})</button><button class="ghost small" id="csvIn">Importa CSV…</button><input type="file" id="csvFile" accept=".csv,text/csv,text/plain" hidden></div>
+  <p class="note">Colonne: <b>categoria; voce; nota; posti</b>. Si apre con Excel o Fogli Google. Le voci importate finiscono nel riquadro qui sopra: controlli l'anteprima e poi premi Aggiungi. Le prenotazioni non si importano.</p>
   <p class="note">Per assegnare, modificare o eliminare usa i pulsanti accanto a ogni voce. Per liberare il posto di qualcuno premi la × accanto al suo nome.</p>
   <h3>Categorie</h3>
   <ul class="cats">${cats.map((c,k)=>`<li><b>${esc(c)}</b><button class="ghost small" data-cup="${k}" ${k?'':'disabled'} aria-label="Sposta su ${esc(c)}">↑</button><button class="ghost small" data-cdown="${k}" ${k<cats.length-1?'':'disabled'} aria-label="Sposta giù ${esc(c)}">↓</button><button class="ghost small" data-cren="${k}">Rinomina</button><button class="ghost small" data-cdel="${k}">Elimina</button></li>`).join('')}</ul>
@@ -408,6 +456,10 @@ document.addEventListener('click',async e=>{
     pin=null;sset('apericena_pin',null);history.replaceState(null,'',location.pathname);render();
   }else if(t.id==='copy'){
     await copyText(summaryTaken(),'Riepilogo copiato.');
+  }else if(t.id==='csvOut'){
+    exportCsv();
+  }else if(t.id==='csvIn'){
+    $('#csvFile').value='';$('#csvFile').click();
   }else if(t.id==='copyFree'){
     await copyText(summaryFree(),'Voci libere copiate.');
   }
@@ -416,6 +468,19 @@ document.addEventListener('click',async e=>{
 document.addEventListener('change',e=>{
   if(e.target.id==='aCat'){$('#newCatW').hidden=e.target.value!=='__new';updatePreview()}
   if(e.target.id==='eCat')$('#eNewCatW').hidden=e.target.value!=='__new';
+  if(e.target.id==='csvFile'){
+    const f=e.target.files&&e.target.files[0];if(!f)return;
+    if(f.size>500000){toast('File troppo grande (max 500 KB)');return}
+    const rd=new FileReader();
+    rd.onload=()=>{
+      const {lines,count}=csvToLines(rd.result);
+      if(!count){toast('Nel file non ho trovato voci');return}
+      const ta=$('#aText');ta.value=(ta.value.trim()?ta.value.trim()+'\n':'')+lines;updatePreview();
+      ta.scrollIntoView({block:'center'});toast(`Lette ${count} voci da ${f.name}: controlla l'anteprima e premi Aggiungi.`);
+    };
+    rd.onerror=()=>toast('Non riesco a leggere il file');
+    rd.readAsText(f,'utf-8');
+  }
 });
 document.addEventListener('input',e=>{if(e.target.id==='aText'||e.target.id==='aNewCat')updatePreview()});
 
