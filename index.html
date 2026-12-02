@@ -326,8 +326,54 @@ function parseCsv(text){
   if(cell||row.length){row.push(cell);rows.push(row)}
   return rows.map(r=>r.map(s=>s.trim())).filter(r=>r.some(Boolean));
 }
-function csvToLines(text){
-  const rows=parseCsv(text);if(!rows.length)return {lines:'',count:0};
+// --- Excel (.xlsx) senza librerie: unzip con DecompressionStream + lettura XML del foglio ---
+async function unzip(buf){
+  const dv=new DataView(buf),u8=new Uint8Array(buf),files={};
+  let e=buf.byteLength-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw new Error('Il file non è un Excel valido');
+  let p=dv.getUint32(e+16,true);const cnt=dv.getUint16(e+10,true);
+  for(let k=0;k<cnt;k++){
+    const method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true),nlen=dv.getUint16(p+28,true),xlen=dv.getUint16(p+30,true),clen=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+    const name=new TextDecoder().decode(u8.subarray(p+46,p+46+nlen));
+    files[name]={method,csize,off};p+=46+nlen+xlen+clen;
+  }
+  return async name=>{
+    const f=files[name];if(!f)return null;
+    const s=f.off+30+dv.getUint16(f.off+26,true)+dv.getUint16(f.off+28,true),data=u8.subarray(s,s+f.csize);
+    if(f.method===0)return new TextDecoder().decode(data);
+    if(f.method!==8||typeof DecompressionStream==='undefined')throw new Error('Formato non supportato da questo browser: salva come CSV');
+    return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  };
+}
+async function readXlsx(buf){
+  const get=await unzip(buf),X=s=>new DOMParser().parseFromString(s,'application/xml');
+  const wb=X(await get('xl/workbook.xml')||'<x/>'),rels=X(await get('xl/_rels/workbook.xml.rels')||'<x/>');
+  const sheets=[...wb.getElementsByTagName('sheet')].filter(s=>s.getAttribute('state')!=='hidden');
+  const sh=sheets.find(s=>/^voci$/i.test(s.getAttribute('name')))||sheets[0];
+  let path='xl/worksheets/sheet1.xml';
+  if(sh){const id=sh.getAttribute('r:id')||sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
+    const rel=[...rels.getElementsByTagName('Relationship')].find(r=>r.getAttribute('Id')===id);
+    if(rel){const t=rel.getAttribute('Target');path=t.startsWith('/')?t.slice(1):'xl/'+t.replace(/^\.\//,'')}}
+  const ssx=await get('xl/sharedStrings.xml');
+  const ss=ssx?[...X(ssx).getElementsByTagName('si')].map(si=>[...si.getElementsByTagName('t')].map(t=>t.textContent).join('')):[];
+  const sx=await get(path);if(!sx)throw new Error('Foglio non trovato nel file');
+  const out=[];
+  for(const r of X(sx).getElementsByTagName('row')){
+    const row=[];
+    for(const c of r.getElementsByTagName('c')){
+      const ref=c.getAttribute('r')||'',letters=(ref.match(/^[A-Z]+/)||[''])[0];
+      let ci=0;for(const ch of letters)ci=ci*26+ch.charCodeAt(0)-64;ci=ci?ci-1:row.length;
+      const t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0]?.textContent??'';
+      row[ci]=t==='s'?(ss[+v]??''):t==='inlineStr'?[...c.getElementsByTagName('t')].map(x=>x.textContent).join(''):v;
+    }
+    out.push(Array.from(row,x=>String(x??'').trim()));
+  }
+  return out.filter(r=>r.some(Boolean));
+}
+
+function csvToLines(text){return rowsToLines(parseCsv(text))}
+function rowsToLines(rows){
+  if(!rows.length)return {lines:'',count:0};
   const h=rows[0].map(s=>s.toLowerCase());
   const col=(...k)=>h.findIndex(x=>k.some(y=>x.startsWith(y)));
   let ic=col('categ'),iv=col('voce','cosa','nome'),inn=col('nota','note'),ip=col('posti','quant','persone','n.');
@@ -338,8 +384,8 @@ function csvToLines(text){
     const v=(r[iv]||'').replace(/[()]/g,'').replace(/:+$/,'').trim();if(!v)continue;
     const c=ic>=0?(r[ic]||'').replace(/:$/,''):'';
     if(c&&c!==cur){out.push(c+':');cur=c}
-    const p=parseInt(ip>=0?r[ip]:'',10);
-    const nt=(inn>=0?r[inn]:'').replace(/[()]/g,'');
+    const p=parseInt(ip>=0?(r[ip]||''):'',10);
+    const nt=(inn>=0?(r[inn]||''):'').replace(/[()]/g,'').trim();
     out.push(v+(p>1?' x'+Math.min(p,50):'')+(nt?' ('+nt+')':''));count++;
   }
   return {lines:out.join('\n'),count};
@@ -372,9 +418,9 @@ function renderAdmin(){
   <p class="note" style="margin-top:4px"><b>x3</b> alla fine = 3 persone possono portarla · tra <b>(parentesi)</b> = nota · una riga che finisce con <b>:</b> cambia categoria per le righe sotto. Puoi incollare una lista intera.</p>
   <div id="addPrev" style="margin-top:10px;display:grid;gap:4px"></div>
   <div class="row"><button class="go" id="addBtn" disabled>Aggiungi voci</button></div></form>
-  <h3>File CSV</h3>
-  <div class="row" style="justify-content:flex-start;margin-top:8px"><button class="ghost small" id="csvOut">Esporta CSV (${items.length===1?'1 voce':items.length+' voci'})</button><button class="ghost small" id="csvIn">Importa CSV…</button><input type="file" id="csvFile" accept=".csv,text/csv,text/plain" hidden></div>
-  <p class="note">Colonne: <b>categoria; voce; nota; posti</b>. Si apre con Excel o Fogli Google. Le voci importate finiscono nel riquadro qui sopra: controlli l'anteprima e poi premi Aggiungi. Le prenotazioni non si importano.</p>
+  <h3>Excel e CSV</h3>
+  <div class="row" style="justify-content:flex-start;margin-top:8px"><a class="ghost small" href="modello-voci.xlsx" download style="display:inline-flex;align-items:center;text-decoration:none;border-radius:10px;font-weight:700">Scarica modello Excel</a><button class="ghost small" id="csvIn">Importa file…</button><button class="ghost small" id="csvOut">Esporta CSV (${items.length===1?'1 voce':items.length+' voci'})</button><input type="file" id="csvFile" accept=".xlsx,.csv,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div>
+  <p class="note">Scarica il modello, compila il foglio «Voci» (colonne <b>categoria, voce, nota, posti</b>) e caricalo con «Importa file…». Vanno bene anche CSV ed esportazioni. Le voci finiscono nel riquadro qui sopra: controlli l'anteprima e poi premi Aggiungi. Le prenotazioni non si importano.</p>
   <p class="note">Per assegnare, modificare o eliminare usa i pulsanti accanto a ogni voce. Per liberare il posto di qualcuno premi la × accanto al suo nome.</p>
   <h3>Categorie</h3>
   <ul class="cats">${cats.map((c,k)=>`<li><b>${esc(c)}</b><button class="ghost small" data-cup="${k}" ${k?'':'disabled'} aria-label="Sposta su ${esc(c)}">↑</button><button class="ghost small" data-cdown="${k}" ${k<cats.length-1?'':'disabled'} aria-label="Sposta giù ${esc(c)}">↓</button><button class="ghost small" data-cren="${k}">Rinomina</button><button class="ghost small" data-cdel="${k}">Elimina</button></li>`).join('')}</ul>
@@ -470,16 +516,16 @@ document.addEventListener('change',e=>{
   if(e.target.id==='eCat')$('#eNewCatW').hidden=e.target.value!=='__new';
   if(e.target.id==='csvFile'){
     const f=e.target.files&&e.target.files[0];if(!f)return;
-    if(f.size>500000){toast('File troppo grande (max 500 KB)');return}
-    const rd=new FileReader();
-    rd.onload=()=>{
-      const {lines,count}=csvToLines(rd.result);
-      if(!count){toast('Nel file non ho trovato voci');return}
-      const ta=$('#aText');ta.value=(ta.value.trim()?ta.value.trim()+'\n':'')+lines;updatePreview();
-      ta.scrollIntoView({block:'center'});toast(`Lette ${count} voci da ${f.name}: controlla l'anteprima e premi Aggiungi.`);
-    };
-    rd.onerror=()=>toast('Non riesco a leggere il file');
-    rd.readAsText(f,'utf-8');
+    if(f.size>2000000){toast('File troppo grande (max 2 MB)');return}
+    (async()=>{
+      try{
+        const isX=/\.xlsx$/i.test(f.name)||/spreadsheetml/.test(f.type);
+        const {lines,count}=isX?rowsToLines(await readXlsx(await f.arrayBuffer())):csvToLines(await f.text());
+        if(!count){toast('Nel file non ho trovato voci');return}
+        const ta=$('#aText');ta.value=(ta.value.trim()?ta.value.trim()+'\n':'')+lines;updatePreview();
+        ta.scrollIntoView({block:'center'});toast(`Lette ${count} voci da ${f.name}: controlla l'anteprima e premi Aggiungi.`);
+      }catch(err){toast(err.message||'Non riesco a leggere il file')}
+    })();
   }
 });
 document.addEventListener('input',e=>{if(e.target.id==='aText'||e.target.id==='aNewCat')updatePreview()});
