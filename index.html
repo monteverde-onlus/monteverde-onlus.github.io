@@ -268,7 +268,8 @@ function itemHtml(i){
   if(k){
     const list=i.prenotazioni.map(p=>p.mia?'tu':esc(p.nome)).join(', ');
     // nomi nascosti dagli organizzatori: gli ospiti vedono solo che la voce è presa (e il proprio nome)
-    who=hidden&&!pin?`<div class="who">${me?(k===1?'La porti tu':`La porti tu e altre ${k-1} ${k===2?'persona':'persone'}`):(k===1?'Già presa':`Già presa da ${k} persone`)}</div>`
+    const l=left_(i),rest=i.posti>1&&l?`, ${l===1?'ne resta 1 disponibile':`ne restano ${l} disponibili`}`:'';
+    who=hidden&&!pin?`<div class="who">${me?(k===1?'La porti tu':`La porti tu e altre ${k-1} ${k===2?'persona':'persone'}`):(i.posti===1?'Già presa':k===1?'La porta già 1 persona':`La portano già ${k} persone`)}${rest}</div>`
       :`<div class="who">${k===1?(me?'La porti tu':'La porta '+list):'La portano: '+list}</div>`;
   }
   // in modalità organizzatori: un solo pulsante "Gestisci" al posto di "Lo porto io"
