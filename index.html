@@ -69,7 +69,8 @@ footer a{color:var(--brown)}
 .admin{background:#fff;border:3px solid var(--brown);border-radius:16px;padding:16px 18px;margin:18px 0}
 .admin h2{font:700 22px/1.2 'League Spartan',sans-serif;color:var(--brown);margin:0}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
-@media(max-width:560px){.grid{grid-template-columns:1fr}.item{flex-wrap:wrap}.item .go{width:100%}}
+.adm{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.item{flex-wrap:wrap}.item .go{width:100%}.adm{width:100%;justify-content:flex-start}}
 .loading{text-align:center;color:var(--muted);padding:30px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -139,6 +140,41 @@ footer a{color:var(--brown)}
   </form>
 </div>
 
+<div class="dlg" id="dlgAssign" role="dialog" aria-modal="true" aria-labelledby="daT">
+  <form class="box" id="fAssign">
+    <h4 id="daT">Assegna la voce</h4>
+    <p id="daItem" style="margin:0;font-weight:700;color:var(--red)"></p>
+    <label for="aNome">Chi la porta? Nome e cognome</label>
+    <input id="aNome" maxlength="60" required autocomplete="off" placeholder="es. Mario Bianchi">
+    <p class="err" id="daErr"></p>
+    <div class="row"><button type="button" class="ghost" data-close>Annulla</button><button class="go" id="daOk">Assegna</button></div>
+  </form>
+</div>
+
+<div class="dlg" id="dlgEdit" role="dialog" aria-modal="true" aria-labelledby="deT">
+  <form class="box" id="fEdit">
+    <h4 id="deT">Modifica la voce</h4>
+    <label for="eCat">Categoria</label>
+    <select id="eCat"></select>
+    <div id="eNewCatW" hidden><label for="eNewCat">Nome nuova categoria</label><input id="eNewCat" maxlength="60"></div>
+    <label for="eVoce">Voce da portare</label>
+    <input id="eVoce" maxlength="80" required>
+    <label for="eNota">Nota (facoltativa)</label>
+    <input id="eNota" maxlength="140">
+    <p class="note" id="eWho"></p>
+    <p class="err" id="deErr"></p>
+    <div class="row"><button type="button" class="ghost" data-close>Annulla</button><button class="go" id="deOk">Salva</button></div>
+  </form>
+</div>
+
+<div class="dlg" id="dlgDel" role="dialog" aria-modal="true" aria-labelledby="ddT">
+  <div class="box">
+    <h4 id="ddT">Eliminare la voce?</h4>
+    <p id="ddText" style="margin:0"></p>
+    <div class="row"><button type="button" class="ghost" data-close>Annulla</button><button type="button" class="go" id="ddOk">Elimina</button></div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -158,7 +194,8 @@ async function rpc(fn,args={}){
   return d;
 }
 
-let items=[],claim=store.get('apericena_claim'),pin=sget('apericena_pin'),current=null,busy=false;
+let items=[],cats=[],claim=store.get('apericena_claim'),pin=sget('apericena_pin'),current=null,target=null,busy=false;
+const SITE='https://monteverde-onlus.github.io';
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('show'),3200)}
 
@@ -169,28 +206,46 @@ function render(){
   const mineItem=claim&&items.find(i=>i.id===claim.id&&i.preso_da);
   if(claim&&items.length&&!mineItem){store.del('apericena_claim');claim=null}
   $('#mineBox').innerHTML=mineItem?`<div class="mine"><div><div style="font-size:14px;opacity:.85">Hai scelto di portare</div><b>${esc(mineItem.voce)}</b></div><button class="ghost small" id="undo">Cambia idea</button></div>`:'';
-  const cats=[];const by={};
+  cats=[];const by={};
   for(const i of items){if(!by[i.categoria]){by[i.categoria]=[];cats.push(i.categoria)}by[i.categoria].push(i)}
   $('#list').innerHTML=cats.length?cats.map(c=>{
     const l=by[c],free=l.filter(i=>!i.preso_da).length;
     return `<section class="cat"><h3>${esc(c)} <small>${free?free+' libere':'tutto preso'}</small></h3>${l.map(i=>{
       const me=claim&&claim.id===i.id;
-      const adm=pin?`<button class="ghost small" data-free="${esc(i.id)}" ${i.preso_da?'':'hidden'}>Libera</button><button class="ghost small" data-del="${esc(i.id)}">Elimina</button>`:'';
+      const adm=pin?`<div class="adm">${i.preso_da?`<button class="ghost small" data-free="${esc(i.id)}">Libera</button>`:`<button class="ghost small" data-assign="${esc(i.id)}">Assegna</button>`}<button class="ghost small" data-edit="${esc(i.id)}">Modifica</button><button class="ghost small" data-del="${esc(i.id)}">Elimina</button></div>`:'';
       return `<div class="item ${i.preso_da?'taken':''} ${me?'me':''}"><div class="t"><div class="v">${esc(i.voce)}</div>${i.nota?`<div class="n">${esc(i.nota)}</div>`:''}${i.preso_da?`<div class="who">${me?'La porti tu':'La porta '+esc(i.preso_da)}</div>`:''}</div>${i.preso_da?'':`<button class="go" data-take="${esc(i.id)}" ${mineItem&&!pin?'disabled title="Hai già scelto una voce"':''}>Lo porto io</button>`}${adm}</div>`}).join('')}</section>`}).join(''):'<p class="loading">La lista è vuota.</p>';
-  renderAdmin(cats);
+  renderAdmin();
 }
 
-function renderAdmin(cats){
+function catOptions(sel){return cats.map(c=>`<option ${c===sel?'selected':''}>${esc(c)}</option>`).join('')+'<option value="__new">+ Nuova categoria…</option>'}
+
+function summaryTaken(){
+  const out=['🎄 *Apericena Monteverde* – chi porta cosa'];
+  for(const c of cats){const l=items.filter(i=>i.categoria===c);const t=l.filter(i=>i.preso_da);if(!t.length)continue;
+    out.push('',`*${c}* (${t.length}/${l.length})`,...t.map(i=>`- ${i.voce}: ${i.preso_da}`))}
+  return out.join('\n');
+}
+function summaryFree(){
+  const free=items.filter(i=>!i.preso_da);
+  const out=[`🎄 *Apericena Monteverde* – mancano ancora ${free.length} cose! Segnati qui: ${SITE}`];
+  for(const c of cats){const f=free.filter(i=>i.categoria===c);if(!f.length)continue;
+    out.push('',`*${c}*`,...f.map(i=>`- ${i.voce}${i.nota?' ('+i.nota+')':''}`))}
+  return out.join('\n');
+}
+async function copyText(txt,ok){try{await navigator.clipboard.writeText(txt);toast(ok)}catch(err){toast('Copia non riuscita')}}
+
+function renderAdmin(){
   if(!pin){$('#adminBox').innerHTML='';return}
   const taken=items.filter(i=>i.preso_da);
   $('#adminBox').innerHTML=`<section class="admin"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h2>Area organizzatori</h2><button class="ghost small" id="logout">Esci</button></div>
-  <form id="fAdd"><div class="grid"><div><label for="aCat">Categoria</label><select id="aCat">${cats.map(c=>`<option>${esc(c)}</option>`).join('')}<option value="__new">+ Nuova categoria…</option></select></div>
+  <form id="fAdd"><div class="grid"><div><label for="aCat">Categoria</label><select id="aCat">${catOptions()}</select></div>
   <div id="newCatW" hidden><label for="aNewCat">Nome nuova categoria</label><input id="aNewCat" maxlength="60"></div></div>
   <div class="grid"><div><label for="aVoce">Voce da portare</label><input id="aVoce" maxlength="80" required placeholder="es. Torta salata"></div>
   <div><label for="aNota">Nota (facoltativa)</label><input id="aNota" maxlength="140" placeholder="es. 2-3 bottiglie"></div></div>
   <div class="row"><button class="go">Aggiungi voce</button></div></form>
-  <p class="note">Per elimina e libera usa i pulsanti accanto a ogni voce nella lista qui sotto.</p>
-  <div class="row" style="justify-content:flex-start"><button class="ghost small" id="copy">Copia riepilogo (${taken.length})</button></div></section>`;
+  <p class="note">Per assegnare, modificare, liberare o eliminare usa i pulsanti accanto a ogni voce nella lista qui sotto.</p>
+  <div class="row" style="justify-content:flex-start"><button class="ghost small" id="copy">Copia chi porta cosa (${taken.length})</button><button class="ghost small" id="copyFree">Copia voci libere (${items.length-taken.length})</button></div>
+  <p class="note">I testi copiati sono pronti da incollare su WhatsApp.</p></section>`;
 }
 
 async function load(){
@@ -214,21 +269,62 @@ document.addEventListener('click',async e=>{
     if(busy)return;busy=true;
     try{await rpc('apericena_annulla',{p_id:claim.id,p_token:claim.token});store.del('apericena_claim');claim=null;toast('Fatto: la voce è di nuovo libera.');await load()}
     catch(err){toast(err.message)}finally{busy=false}
+  }else if(t.dataset.assign){
+    target=items.find(i=>i.id===t.dataset.assign);if(!target)return;
+    $('#daItem').textContent=target.voce+(target.nota?' · '+target.nota:'');
+    $('#aNome').value='';$('#daErr').textContent='';openD('#dlgAssign');
+  }else if(t.dataset.edit){
+    target=items.find(i=>i.id===t.dataset.edit);if(!target)return;
+    $('#eCat').innerHTML=catOptions(target.categoria);$('#eNewCatW').hidden=true;$('#eNewCat').value='';
+    $('#eVoce').value=target.voce;$('#eNota').value=target.nota||'';
+    $('#eWho').textContent=target.preso_da?'La porta '+target.preso_da+': la prenotazione resta.':'';
+    $('#deErr').textContent='';openD('#dlgEdit');
   }else if(t.dataset.del){
-    const it=items.find(i=>i.id===t.dataset.del);
-    if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Sicuro?';setTimeout(()=>{t.dataset.sure='';t.textContent='Elimina'},3000);return}
-    try{await rpc('apericena_admin_elimina',{p_pin:pin,p_id:t.dataset.del});toast('Eliminata: '+(it?it.voce:''));await load()}catch(err){toast(err.message)}
+    target=items.find(i=>i.id===t.dataset.del);if(!target)return;
+    $('#ddText').innerHTML=`<b>${esc(target.voce)}</b>`+(target.preso_da?`<br><span style="color:var(--red);font-weight:600">La porta ${esc(target.preso_da)}: eliminando la voce si cancella anche la prenotazione. Ricordati di avvisare chi l'aveva presa.</span>`:'');
+    openD('#dlgDel');setTimeout(()=>$('#ddOk').focus(),60);
+  }else if(t.id==='ddOk'){
+    if(busy||!target)return;busy=true;
+    try{await rpc('apericena_admin_elimina',{p_pin:pin,p_id:target.id});closeD();toast('Eliminata: '+target.voce);await load()}catch(err){toast(err.message)}finally{busy=false}
+  }else if(t.id==='copyFree'){
+    await copyText(summaryFree(),'Voci libere copiate.');
   }else if(t.dataset.free){
     try{await rpc('apericena_admin_libera',{p_pin:pin,p_id:t.dataset.free});toast('Voce liberata.');await load()}catch(err){toast(err.message)}
   }else if(t.id==='logout'){
     pin=null;sset('apericena_pin',null);history.replaceState(null,'',location.pathname);render();
   }else if(t.id==='copy'){
-    const txt=items.filter(i=>i.preso_da).map(i=>`${i.categoria} – ${i.voce}: ${i.preso_da}`).join('\n');
-    try{await navigator.clipboard.writeText(txt);toast('Riepilogo copiato.')}catch(err){toast('Copia non riuscita')}
+    await copyText(summaryTaken(),'Riepilogo copiato.');
   }
 });
 
-document.addEventListener('change',e=>{if(e.target.id==='aCat')$('#newCatW').hidden=e.target.value!=='__new'});
+document.addEventListener('change',e=>{
+  if(e.target.id==='aCat')$('#newCatW').hidden=e.target.value!=='__new';
+  if(e.target.id==='eCat')$('#eNewCatW').hidden=e.target.value!=='__new';
+});
+
+$('#fAssign').addEventListener('submit',async e=>{
+  e.preventDefault();if(busy||!target)return;
+  const nome=$('#aNome').value.trim();
+  if(nome.length<2){$('#daErr').textContent='Scrivi il nome.';return}
+  busy=true;$('#daOk').disabled=true;
+  try{
+    const ok=await rpc('apericena_admin_assegna',{p_pin:pin,p_id:target.id,p_nome:nome});
+    closeD();toast(ok?`${target.voce}: la porta ${nome}.`:'Qualcuno l\'ha appena presa.');await load();
+  }catch(err){$('#daErr').textContent=err.message}
+  finally{busy=false;$('#daOk').disabled=false}
+});
+
+$('#fEdit').addEventListener('submit',async e=>{
+  e.preventDefault();if(busy||!target)return;
+  const sel=$('#eCat').value,cat=sel==='__new'?$('#eNewCat').value.trim():sel;
+  if(!cat){$('#deErr').textContent='Scrivi il nome della categoria.';return}
+  busy=true;$('#deOk').disabled=true;
+  try{
+    const ok=await rpc('apericena_admin_modifica',{p_pin:pin,p_id:target.id,p_categoria:cat,p_voce:$('#eVoce').value,p_nota:$('#eNota').value});
+    closeD();toast(ok?'Voce aggiornata.':'La voce non esiste più.');await load();
+  }catch(err){$('#deErr').textContent=err.message}
+  finally{busy=false;$('#deOk').disabled=false}
+});
 
 $('#fClaim').addEventListener('submit',async e=>{
   e.preventDefault();if(busy||!current)return;
