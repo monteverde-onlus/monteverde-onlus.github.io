@@ -92,6 +92,7 @@ footer a{color:var(--brown)}
 .catstat .b{grid-column:1/-1;height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:6px}
 .catstat .b i{display:block;height:100%;background:var(--brown)}
 .manage{white-space:nowrap}
+.privacy{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0 0;padding:10px 12px;border:2px solid var(--line);border-radius:12px}
 @media(max-width:560px){.grid{grid-template-columns:1fr}.item{flex-wrap:wrap}.item .go{width:100%}.adm{width:100%;justify-content:flex-start}}
 .loading{text-align:center;color:var(--muted);padding:30px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -229,7 +230,7 @@ async function rpc(fn,args={}){
   return d;
 }
 
-let items=[],cats=[],claim=store.get('apericena_claim'),pin=sget('apericena_pin'),current=null,target=null,catTarget=null,delMode=null,busy=false;
+let items=[],cats=[],claim=store.get('apericena_claim'),pin=sget('apericena_pin'),current=null,target=null,catTarget=null,delMode=null,busy=false,hidden=false;
 
 const n=i=>i.prenotazioni.length;            // prenotazioni prese
 const full=i=>n(i)>=i.posti;                  // voce al completo
@@ -242,7 +243,7 @@ function mineOf(){
   if(!claim)return null;
   const it=items.find(i=>i.id===claim.id);
   if(!it)return null;
-  return it.prenotazioni.some(p=>p.nome===claim.nome)?it:null;
+  return it.prenotazioni.some(p=>p.mia)?it:null;
 }
 
 function render(){
@@ -265,15 +266,17 @@ function itemHtml(i){
   const qty=i.posti>1?`<span class="qty">${k}/${i.posti}</span>`:'';
   let who='';
   if(k){
-    const list=i.prenotazioni.map(p=>claim&&claim.id===i.id&&p.nome===claim.nome?'tu':esc(p.nome)).join(', ');
-    who=`<div class="who">${k===1?(me?'La porti tu':'La porta '+list):'La portano: '+list}</div>`;
+    const list=i.prenotazioni.map(p=>p.mia?'tu':esc(p.nome)).join(', ');
+    // nomi nascosti dagli organizzatori: gli ospiti vedono solo che la voce è presa (e il proprio nome)
+    who=hidden&&!pin?`<div class="who">${me?(k===1?'La porti tu':`La porti tu e altre ${k-1} ${k===2?'persona':'persone'}`):(k===1?'Già presa':`Già presa da ${k} persone`)}</div>`
+      :`<div class="who">${k===1?(me?'La porti tu':'La porta '+list):'La portano: '+list}</div>`;
   }
   // in modalità organizzatori: un solo pulsante "Gestisci" al posto di "Lo porto io"
   const take=pin||isFull?'':`<button class="go" data-take="${esc(i.id)}" ${mineOf()?'disabled title="Hai già scelto una voce"':''}>Lo porto io</button>`;
   const adm=pin?`<button class="ghost small manage" data-edit="${esc(i.id)}" aria-label="Gestisci ${esc(i.voce)}">Gestisci</button>`:'';
   return `<div class="item ${isFull?'taken':''} ${me?'me':''}"><div class="t"><div class="v">${esc(i.voce)}${qty}</div>${i.nota?`<div class="n">${esc(i.nota)}</div>`:''}${who}</div>${take}${adm}</div>`;
 }
-function mineItem_(i){return !!(claim&&claim.id===i.id&&i.prenotazioni.some(p=>p.nome===claim.nome))}
+function mineItem_(i){return !!(claim&&claim.id===i.id&&i.prenotazioni.some(p=>p.mia))}
 
 function catOptions(sel){return cats.map(c=>`<option ${c===sel?'selected':''}>${esc(c)}</option>`).join('')+'<option value="__new">+ Nuova categoria…</option>'}
 
@@ -430,6 +433,7 @@ function renderAdmin(){
   <p class="kpi"><b>${taken}/${tot}</b> posti presi · ${items.length} ${items.length===1?'voce':'voci'} · ${cats.length} ${cats.length===1?'categoria':'categorie'}</p>
   <div class="tabs" role="tablist">${T('riepilogo','Riepilogo')}${T('aggiungi','Aggiungi voci')}${T('categorie','Categorie')}</div>
   ${P('riepilogo',`
+    <div class="privacy"><div><b>Chi porta cosa: ${hidden?'nascosto agli ospiti':'visibile a tutti'}</b><div class="note" style="margin:2px 0 0">${hidden?'Gli ospiti vedono solo quali voci sono prese, non i nomi. Tu continui a vederli.':'Chi apre la pagina vede i nomi accanto a ogni voce.'}</div></div><button class="ghost small" id="toggleNames" aria-pressed="${hidden}">${hidden?'Mostra i nomi':'Nascondi i nomi'}</button></div>
     <div class="catstat">${catStats||'<span class="note">Nessuna voce.</span>'}</div>
     <p class="sec">Per WhatsApp</p>
     <div class="row" style="justify-content:flex-start;margin-top:0"><button class="ghost small" id="copy">Copia chi porta cosa (${taken})</button><button class="ghost small" id="copyFree">Copia voci libere (${tot-taken})</button></div>
@@ -462,7 +466,7 @@ function renderAdmin(){
 }
 
 async function load(){
-  try{items=await rpc('apericena_lista');render()}
+  try{const r=await rpc('apericena_lista2',{p_pin:pin,p_token:claim?.token||null});items=r.voci;hidden=!!r.nascosti;render()}
   catch(e){if(!items.length)$('#list').innerHTML='<p class="loading">Non riesco a caricare la lista. Controlla la connessione e ricarica la pagina.</p>'}
 }
 
@@ -537,8 +541,10 @@ document.addEventListener('click',async e=>{
   }else if(d.free){
     const it=items.find(i=>i.prenotazioni.some(p=>p.id===d.free));const p=it&&it.prenotazioni.find(p=>p.id===d.free);
     if(await adminCall('apericena_admin_libera',{p_id:d.free},p?`Liberato il posto di ${p.nome}.`:'Posto liberato.'))fillPeople();
+  }else if(t.id==='toggleNames'){
+    const on=!hidden;if(await adminCall('apericena_admin_nascondi_nomi',{p_on:on},on?'Nomi nascosti agli ospiti.':'Nomi di nuovo visibili a tutti.'))$('#toggleNames')?.focus();
   }else if(t.id==='logout'){
-    pin=null;sset('apericena_pin',null);history.replaceState(null,'',location.pathname);render();
+    pin=null;sset('apericena_pin',null);history.replaceState(null,'',location.pathname);render();load();
   }else if(t.id==='copy'){
     await copyText(summaryTaken(),'Riepilogo copiato.');
   }else if(t.id==='csvOut'){
@@ -640,7 +646,7 @@ document.addEventListener('submit',async e=>{
 
 $('#fPin').addEventListener('submit',async e=>{
   e.preventDefault();const p=$('#pin').value.trim();
-  try{if(await rpc('apericena_admin_check',{p_pin:p})){pin=p;sset('apericena_pin',p);closeD();render();toast('Accesso effettuato.')}else $('#dpErr').textContent='PIN non corretto.'}
+  try{if(await rpc('apericena_admin_check',{p_pin:p})){pin=p;sset('apericena_pin',p);closeD();render();load();toast('Accesso effettuato.')}else $('#dpErr').textContent='PIN non corretto.'}
   catch(err){$('#dpErr').textContent=err.message}
 });
 
