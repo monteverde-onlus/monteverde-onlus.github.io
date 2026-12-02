@@ -76,6 +76,22 @@ footer a{color:var(--brown)}
 .cats li{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)}
 .cats li b{flex:1}
 .admin h3{font:700 18px/1.2 'League Spartan',sans-serif;color:var(--brown);margin:18px 0 0}
+.box{max-height:92vh;overflow:auto}
+.sec{font:700 15px/1.2 'League Spartan',sans-serif;color:var(--brown);margin:16px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.people{list-style:none;margin:0;padding:0}
+.people li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.people li.empty{color:var(--muted);font-style:italic}
+.inline-add{display:flex;gap:8px;margin-top:8px}
+.inline-add input{flex:1}
+.danger{color:var(--red)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 4px;border-bottom:2px solid var(--line)}
+.tabs button{background:transparent;color:var(--muted);border-radius:10px 10px 0 0;min-height:40px;padding:0 14px;margin-bottom:-2px;border-bottom:3px solid transparent}
+.tabs button[aria-selected="true"]{color:var(--brown);border-bottom-color:var(--brown)}
+.kpi{color:var(--muted);font-size:14px;margin:4px 0 0}
+.catstat{display:grid;grid-template-columns:1fr auto;gap:2px 12px;margin:10px 0 0;font-size:15px}
+.catstat .b{grid-column:1/-1;height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:6px}
+.catstat .b i{display:block;height:100%;background:var(--brown)}
+.manage{white-space:nowrap}
 @media(max-width:560px){.grid{grid-template-columns:1fr}.item{flex-wrap:wrap}.item .go{width:100%}.adm{width:100%;justify-content:flex-start}}
 .loading{text-align:center;color:var(--muted);padding:30px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -146,33 +162,31 @@ footer a{color:var(--brown)}
   </form>
 </div>
 
-<div class="dlg" id="dlgAssign" role="dialog" aria-modal="true" aria-labelledby="daT">
-  <form class="box" id="fAssign">
-    <h4 id="daT">Assegna la voce</h4>
-    <p id="daItem" style="margin:0;font-weight:700;color:var(--red)"></p>
-    <label for="aNome">Chi la porta? Nome e cognome</label>
-    <input id="aNome" maxlength="60" required autocomplete="off" placeholder="es. Mario Bianchi">
-    <p class="err" id="daErr"></p>
-    <div class="row"><button type="button" class="ghost" data-close>Annulla</button><button class="go" id="daOk">Assegna</button></div>
-  </form>
-</div>
-
 <div class="dlg" id="dlgEdit" role="dialog" aria-modal="true" aria-labelledby="deT">
-  <form class="box" id="fEdit">
-    <h4 id="deT">Modifica la voce</h4>
-    <label for="eCat">Categoria</label>
-    <select id="eCat"></select>
-    <div id="eNewCatW" hidden><label for="eNewCat">Nome nuova categoria</label><input id="eNewCat" maxlength="60"></div>
-    <label for="eVoce">Voce da portare</label>
-    <input id="eVoce" maxlength="80" required>
-    <div class="grid"><div><label for="eNota">Nota (facoltativa)</label>
-    <input id="eNota" maxlength="140"></div>
-    <div><label for="ePosti">Quante persone</label>
-    <input id="ePosti" type="number" min="1" max="50" required inputmode="numeric"></div></div>
-    <p class="note" id="eWho"></p>
-    <p class="err" id="deErr"></p>
-    <div class="row"><button type="button" class="ghost" data-close>Annulla</button><button class="go" id="deOk">Salva</button></div>
-  </form>
+  <div class="box">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><h4 id="deT">Gestisci voce</h4><button type="button" class="ghost small" data-close aria-label="Chiudi">✕</button></div>
+    <p class="sec">Chi la porta <span id="ePeopleCount"></span></p>
+    <ul class="people" id="ePeople"></ul>
+    <form id="fAssign" class="inline-add">
+      <input id="aNome" maxlength="60" autocomplete="off" placeholder="Nome e cognome" aria-label="Nome di chi la porta">
+      <button class="go small" id="daOk">Assegna</button>
+    </form>
+    <p class="err" id="daErr"></p>
+    <form id="fEdit">
+      <p class="sec">Dettagli</p>
+      <label for="eVoce">Voce da portare</label>
+      <input id="eVoce" maxlength="80" required>
+      <div class="grid"><div><label for="eNota">Nota (facoltativa)</label>
+      <input id="eNota" maxlength="140"></div>
+      <div><label for="ePosti">Quante persone</label>
+      <input id="ePosti" type="number" min="1" max="50" required inputmode="numeric"></div></div>
+      <label for="eCat">Categoria</label>
+      <select id="eCat"></select>
+      <div id="eNewCatW" hidden><label for="eNewCat">Nome nuova categoria</label><input id="eNewCat" maxlength="60"></div>
+      <p class="err" id="deErr"></p>
+      <div class="row" style="justify-content:space-between"><button type="button" class="ghost small danger" id="eDel">Elimina voce</button><button class="go" id="deOk">Salva dettagli</button></div>
+    </form>
+  </div>
 </div>
 
 <div class="dlg" id="dlgCat" role="dialog" aria-modal="true" aria-labelledby="dkT">
@@ -251,14 +265,12 @@ function itemHtml(i){
   const qty=i.posti>1?`<span class="qty">${k}/${i.posti}</span>`:'';
   let who='';
   if(k){
-    const list=i.prenotazioni.map(p=>{
-      const label=claim&&claim.id===i.id&&p.nome===claim.nome?'tu':esc(p.nome);
-      return pin?`${label}<button class="x" data-free="${esc(p.id)}" title="Libera il posto di ${esc(p.nome)}" aria-label="Libera il posto di ${esc(p.nome)}">×</button>`:label;
-    }).join(', ');
+    const list=i.prenotazioni.map(p=>claim&&claim.id===i.id&&p.nome===claim.nome?'tu':esc(p.nome)).join(', ');
     who=`<div class="who">${k===1?(me?'La porti tu':'La porta '+list):'La portano: '+list}</div>`;
   }
-  const take=isFull?'':`<button class="go" data-take="${esc(i.id)}" ${mineOf()&&!pin?'disabled title="Hai già scelto una voce"':''}>Lo porto io</button>`;
-  const adm=pin?`<div class="adm">${isFull?'':`<button class="ghost small" data-assign="${esc(i.id)}">Assegna</button>`}<button class="ghost small" data-edit="${esc(i.id)}">Modifica</button><button class="ghost small" data-del="${esc(i.id)}">Elimina</button></div>`:'';
+  // in modalità organizzatori: un solo pulsante "Gestisci" al posto di "Lo porto io"
+  const take=pin||isFull?'':`<button class="go" data-take="${esc(i.id)}" ${mineOf()?'disabled title="Hai già scelto una voce"':''}>Lo porto io</button>`;
+  const adm=pin?`<button class="ghost small manage" data-edit="${esc(i.id)}" aria-label="Gestisci ${esc(i.voce)}">Gestisci</button>`:'';
   return `<div class="item ${isFull?'taken':''} ${me?'me':''}"><div class="t"><div class="v">${esc(i.voce)}${qty}</div>${i.nota?`<div class="n">${esc(i.nota)}</div>`:''}${who}</div>${take}${adm}</div>`;
 }
 function mineItem_(i){return !!(claim&&claim.id===i.id&&i.prenotazioni.some(p=>p.nome===claim.nome))}
@@ -409,24 +421,36 @@ function renderAdmin(){
   const keep={cat:$('#aCat')?.value,newCat:$('#aNewCat')?.value,text:$('#aText')?.value,focus:document.activeElement?.id,
     s:document.activeElement?.selectionStart,e:document.activeElement?.selectionEnd};
   const taken=items.reduce((s,i)=>s+n(i),0),tot=items.reduce((s,i)=>s+i.posti,0);
-  $('#adminBox').innerHTML=`<section class="admin"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h2>Area organizzatori</h2><button class="ghost small" id="logout">Esci</button></div>
-  <h3>Aggiungi voci</h3>
-  <form id="fAdd"><div class="grid"><div><label for="aCat">Categoria</label><select id="aCat">${catOptions()}</select></div>
-  <div id="newCatW" hidden><label for="aNewCat">Nome nuova categoria</label><input id="aNewCat" maxlength="60"></div></div>
-  <label for="aText">Una voce per riga</label>
-  <textarea id="aText" rows="5" placeholder="Torta salata x3&#10;Prosecco x2 (2-3 bottiglie)&#10;Dolci:&#10;Pandoro" style="width:100%;font:16px/1.5 'Open Sans',sans-serif;padding:11px 12px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);resize:vertical"></textarea>
-  <p class="note" style="margin-top:4px"><b>x3</b> alla fine = 3 persone possono portarla · tra <b>(parentesi)</b> = nota · una riga che finisce con <b>:</b> cambia categoria per le righe sotto. Puoi incollare una lista intera.</p>
-  <div id="addPrev" style="margin-top:10px;display:grid;gap:4px"></div>
-  <div class="row"><button class="go" id="addBtn" disabled>Aggiungi voci</button></div></form>
-  <h3>Excel e CSV</h3>
-  <div class="row" style="justify-content:flex-start;margin-top:8px"><a class="ghost small" href="modello-voci.xlsx" download style="display:inline-flex;align-items:center;text-decoration:none;border-radius:10px;font-weight:700">Scarica modello Excel</a><button class="ghost small" id="csvIn">Importa file…</button><button class="ghost small" id="csvOut">Esporta CSV (${items.length===1?'1 voce':items.length+' voci'})</button><input type="file" id="csvFile" accept=".xlsx,.csv,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div>
-  <p class="note">Scarica il modello, compila il foglio «Voci» (colonne <b>categoria, voce, nota, posti</b>) e caricalo con «Importa file…». Vanno bene anche CSV ed esportazioni. Le voci finiscono nel riquadro qui sopra: controlli l'anteprima e poi premi Aggiungi. Le prenotazioni non si importano.</p>
-  <p class="note">Per assegnare, modificare o eliminare usa i pulsanti accanto a ogni voce. Per liberare il posto di qualcuno premi la × accanto al suo nome.</p>
-  <h3>Categorie</h3>
-  <ul class="cats">${cats.map((c,k)=>`<li><b>${esc(c)}</b><button class="ghost small" data-cup="${k}" ${k?'':'disabled'} aria-label="Sposta su ${esc(c)}">↑</button><button class="ghost small" data-cdown="${k}" ${k<cats.length-1?'':'disabled'} aria-label="Sposta giù ${esc(c)}">↓</button><button class="ghost small" data-cren="${k}">Rinomina</button><button class="ghost small" data-cdel="${k}">Elimina</button></li>`).join('')}</ul>
-  <h3>Riepiloghi</h3>
-  <div class="row" style="justify-content:flex-start;margin-top:8px"><button class="ghost small" id="copy">Copia chi porta cosa (${taken})</button><button class="ghost small" id="copyFree">Copia voci libere (${tot-taken})</button></div>
-  <p class="note">I testi copiati sono pronti da incollare su WhatsApp.</p></section>`;
+  const tab=sget('apericena_tab')||'riepilogo';
+  const T=(id,label)=>`<button type="button" role="tab" id="tab-${id}" data-tab="${id}" aria-selected="${tab===id}" aria-controls="pane-${id}">${label}</button>`;
+  const P=(id,html)=>`<div role="tabpanel" id="pane-${id}" aria-labelledby="tab-${id}" ${tab===id?'':'hidden'}>${html}</div>`;
+  const catStats=cats.map(c=>{const l=items.filter(i=>i.categoria===c),p=l.reduce((s,i)=>s+n(i),0),t=l.reduce((s,i)=>s+i.posti,0);
+    return `<span>${esc(c)}</span><span>${p}/${t}</span><span class="b"><i style="width:${t?p/t*100:0}%"></i></span>`}).join('');
+  $('#adminBox').innerHTML=`<section class="admin" aria-label="Area organizzatori"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h2>Area organizzatori</h2><button class="ghost small" id="logout">Esci</button></div>
+  <p class="kpi"><b>${taken}/${tot}</b> posti presi · ${items.length} ${items.length===1?'voce':'voci'} · ${cats.length} ${cats.length===1?'categoria':'categorie'}</p>
+  <div class="tabs" role="tablist">${T('riepilogo','Riepilogo')}${T('aggiungi','Aggiungi voci')}${T('categorie','Categorie')}</div>
+  ${P('riepilogo',`
+    <div class="catstat">${catStats||'<span class="note">Nessuna voce.</span>'}</div>
+    <p class="sec">Per WhatsApp</p>
+    <div class="row" style="justify-content:flex-start;margin-top:0"><button class="ghost small" id="copy">Copia chi porta cosa (${taken})</button><button class="ghost small" id="copyFree">Copia voci libere (${tot-taken})</button></div>
+    <p class="sec">File</p>
+    <div class="row" style="justify-content:flex-start;margin-top:0"><button class="ghost small" id="csvOut">Esporta CSV (${items.length===1?'1 voce':items.length+' voci'})</button></div>
+    <p class="note">Per assegnare un nome, liberare un posto, modificare o eliminare una voce premi <b>Gestisci</b> accanto alla voce nella lista qui sotto.</p>`)}
+  ${P('aggiungi',`
+    <form id="fAdd"><div class="grid"><div><label for="aCat">Categoria</label><select id="aCat">${catOptions()}</select></div>
+    <div id="newCatW" hidden><label for="aNewCat">Nome nuova categoria</label><input id="aNewCat" maxlength="60"></div></div>
+    <label for="aText">Una voce per riga</label>
+    <textarea id="aText" rows="5" placeholder="Torta salata x3&#10;Prosecco x2 (2-3 bottiglie)&#10;Dolci:&#10;Pandoro" style="width:100%;font:16px/1.5 'Open Sans',sans-serif;padding:11px 12px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);resize:vertical"></textarea>
+    <p class="note" style="margin-top:4px"><b>x3</b> = 3 persone possono portarla · <b>(…)</b> = nota · <b>Dolci:</b> = categoria per le righe sotto</p>
+    <div id="addPrev" style="margin-top:10px;display:grid;gap:4px"></div>
+    <div class="row"><button class="go" id="addBtn" disabled>Aggiungi voci</button></div></form>
+    <p class="sec">Oppure da file</p>
+    <div class="row" style="justify-content:flex-start;margin-top:0"><a class="ghost small" href="modello-voci.xlsx" download style="display:inline-flex;align-items:center;text-decoration:none;border-radius:10px;font-weight:700">Scarica modello Excel</a><button class="ghost small" id="csvIn">Importa Excel o CSV…</button><input type="file" id="csvFile" accept=".xlsx,.csv,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div>
+    <p class="note">Compila il modello (categoria, voce, nota, posti) e importalo: le voci compaiono nel riquadro qui sopra, controlli l'anteprima e premi Aggiungi.</p>`)}
+  ${P('categorie',`
+    <ul class="cats">${cats.map((c,k)=>`<li><b>${esc(c)}</b><button class="ghost small" data-cup="${k}" ${k?'':'disabled'} aria-label="Sposta su ${esc(c)}">↑</button><button class="ghost small" data-cdown="${k}" ${k<cats.length-1?'':'disabled'} aria-label="Sposta giù ${esc(c)}">↓</button><button class="ghost small" data-cren="${k}">Rinomina</button><button class="ghost small danger" data-cdel="${k}">Elimina</button></li>`).join('')}</ul>
+    <p class="note">Per creare una categoria nuova aggiungi una voce con «+ Nuova categoria…» nella scheda Aggiungi voci.</p>`)}
+  </section>`;
   if(keep.cat!=null){
     if([...$('#aCat').options].some(o=>o.value===keep.cat))$('#aCat').value=keep.cat;
     $('#aNewCat').value=keep.newCat||'';$('#newCatW').hidden=$('#aCat').value!=='__new';
@@ -444,9 +468,23 @@ async function load(){
 
 function openD(id){$(id).classList.add('open');const f=$(id+' input');setTimeout(()=>f&&f.focus(),50)}
 function closeD(){document.querySelectorAll('.dlg').forEach(d=>d.classList.remove('open'))}
-document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeD));
-document.querySelectorAll('.dlg').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)closeD()}));
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeD()});
+// chiude solo la finestra in primo piano (es. la conferma sopra "Gestisci")
+const closeTop=()=>{const o=[...document.querySelectorAll('.dlg.open')].pop();if(o)o.classList.remove('open')};
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('.dlg').classList.remove('open')));
+document.querySelectorAll('.dlg').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.classList.remove('open')}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeTop()});
+
+// elenco "Chi la porta" nella finestra Gestisci (si aggiorna senza chiuderla)
+function fillPeople(){
+  if(!target)return;
+  const it=items.find(i=>i.id===target.id);
+  if(!it){closeD();return}
+  target=it;
+  $('#ePeopleCount').textContent=`(${n(it)}/${it.posti})`;
+  $('#ePeople').innerHTML=n(it)?it.prenotazioni.map(p=>`<li><span>${esc(p.nome)}</span><button class="ghost small danger" data-free="${esc(p.id)}" aria-label="Libera il posto di ${esc(p.nome)}">Libera</button></li>`).join(''):'<li class="empty">Ancora nessuno</li>';
+  $('#fAssign').hidden=full(it);
+  $('#ePosti').min=Math.max(1,n(it));
+}
 
 async function adminCall(fn,args,ok){
   if(busy)return;busy=true;
@@ -466,18 +504,19 @@ document.addEventListener('click',async e=>{
     if(busy||!claim)return;busy=true;
     try{const ok=await rpc('apericena_annulla',{p_id:claim.id,p_token:claim.token});store.del('apericena_claim');claim=null;toast(ok?'Fatto: il posto è di nuovo libero.':'La prenotazione era già stata tolta.');await load()}
     catch(err){toast(err.message)}finally{busy=false}
-  }else if(d.assign){
-    target=items.find(i=>i.id===d.assign);if(!target)return;
-    $('#daItem').textContent=target.voce+(target.nota?' · '+target.nota:'')+(target.posti>1?` · ${n(target)}/${target.posti}`:'');
-    $('#aNome').value='';$('#daErr').textContent='';openD('#dlgAssign');
+  }else if(d.tab){
+    sset('apericena_tab',d.tab);
+    document.querySelectorAll('.tabs [data-tab]').forEach(b=>{const on=b.dataset.tab===d.tab;b.setAttribute('aria-selected',on);$('#pane-'+b.dataset.tab).hidden=!on});
   }else if(d.edit){
     target=items.find(i=>i.id===d.edit);if(!target)return;
+    $('#deT').textContent=target.voce;
     $('#eCat').innerHTML=catOptions(target.categoria);$('#eNewCatW').hidden=true;$('#eNewCat').value='';
-    $('#eVoce').value=target.voce;$('#eNota').value=target.nota||'';$('#ePosti').value=target.posti;$('#ePosti').min=Math.max(1,n(target));
-    $('#eWho').textContent=n(target)?`${n(target)===1?'La porta':'La portano'} ${names(target).join(', ')}: le prenotazioni restano.`:'';
-    $('#deErr').textContent='';openD('#dlgEdit');
-  }else if(d.del){
-    target=items.find(i=>i.id===d.del);if(!target)return;delMode='voce';
+    $('#eVoce').value=target.voce;$('#eNota').value=target.nota||'';$('#ePosti').value=target.posti;
+    $('#aNome').value='';$('#daErr').textContent='';$('#deErr').textContent='';
+    fillPeople();$('#dlgEdit').classList.add('open');
+    setTimeout(()=>(full(target)?$('#eVoce'):$('#aNome')).focus(),50);
+  }else if(t.id==='eDel'){
+    if(!target)return;delMode='voce';
     $('#ddT').textContent='Eliminare la voce?';
     $('#ddText').innerHTML=`<b>${esc(target.voce)}</b>`+(n(target)?`<br><span style="color:var(--red);font-weight:600">${n(target)===1?'La porta':'La portano'} ${esc(names(target).join(', '))}: eliminando la voce si cancellano anche le prenotazioni. Ricordati di avvisare chi l'aveva presa.</span>`:'');
     openD('#dlgDel');setTimeout(()=>$('#ddOk').focus(),60);
@@ -488,7 +527,7 @@ document.addEventListener('click',async e=>{
     $('#ddText').innerHTML=`<b>${esc(catTarget)}</b>: ${l.length===1?'si elimina 1 voce':'si eliminano '+l.length+' voci'}.`+(who.length?`<br><span style="color:var(--red);font-weight:600">${who.length===1?'Si cancella anche la prenotazione':'Si cancellano anche le prenotazioni'} di ${esc(who.join(', '))}. Ricordati di avvisare ${who.length===1?'questa persona':'queste persone'}.</span>`:'');
     openD('#dlgDel');setTimeout(()=>$('#ddOk').focus(),60);
   }else if(t.id==='ddOk'){
-    if(delMode==='voce'&&target){if(await adminCall('apericena_admin_elimina',{p_id:target.id},'Eliminata: '+target.voce))closeD()}
+    if(delMode==='voce'&&target){if(await adminCall('apericena_admin_elimina',{p_id:target.id},'Eliminata: '+target.voce)){closeD();target=null}}
     else if(delMode==='cat'&&catTarget!=null){if(await adminCall('apericena_admin_categoria_elimina',{p_categoria:catTarget},'Categoria eliminata: '+catTarget))closeD()}
   }else if(d.cup!==undefined||d.cdown!==undefined){
     const k=+(d.cup??d.cdown);await adminCall('apericena_admin_categoria_sposta',{p_categoria:cats[k],p_dir:d.cup!==undefined?-1:1});
@@ -497,7 +536,7 @@ document.addEventListener('click',async e=>{
     $('#kNome').value=catTarget;$('#dkErr').textContent='';openD('#dlgCat');
   }else if(d.free){
     const it=items.find(i=>i.prenotazioni.some(p=>p.id===d.free));const p=it&&it.prenotazioni.find(p=>p.id===d.free);
-    await adminCall('apericena_admin_libera',{p_id:d.free},p?`Liberato il posto di ${p.nome}.`:'Posto liberato.');
+    if(await adminCall('apericena_admin_libera',{p_id:d.free},p?`Liberato il posto di ${p.nome}.`:'Posto liberato.'))fillPeople();
   }else if(t.id==='logout'){
     pin=null;sset('apericena_pin',null);history.replaceState(null,'',location.pathname);render();
   }else if(t.id==='copy'){
@@ -552,7 +591,8 @@ $('#fAssign').addEventListener('submit',async e=>{
   busy=true;$('#daOk').disabled=true;
   try{
     const ok=await rpc('apericena_admin_assegna',{p_pin:pin,p_id:target.id,p_nome:nome});
-    closeD();toast(ok?`${target.voce}: la porta ${nome}.`:'Non ci sono più posti liberi su questa voce.');await load();
+    toast(ok?`${target.voce}: la porta ${nome}.`:'Non ci sono più posti liberi su questa voce.');
+    await load();fillPeople();$('#aNome').value='';if(!$('#fAssign').hidden)$('#aNome').focus();
   }catch(err){$('#daErr').textContent=err.message}
   finally{busy=false;$('#daOk').disabled=false}
 });
