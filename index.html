@@ -281,23 +281,66 @@ function summaryFree(){
 }
 async function copyText(txt,ok){try{await navigator.clipboard.writeText(txt);toast(ok)}catch(err){toast('Copia non riuscita')}}
 
+// Una voce per riga. "Dolci:" = categoria per le righe sotto; "x3" = quantità; "(…)" o " - …" = nota.
+function parseBulk(text,defCat){
+  let cat=defCat;const out=[];const seen=new Set();
+  for(let raw of String(text||'').split(/\r?\n/)){
+    let s=raw.replace(/^\s*[-•*·]\s*/,'').trim();if(!s)continue;
+    const h=s.match(/^(.{1,60}):$/);if(h){cat=h[1].trim();continue}
+    let posti=1,nota='',m;
+    if((m=s.match(/\s*[x×]\s*(\d{1,2})\s*$/i))||(m=s.match(/^(\d{1,2})\s*[x×]\s+/i))){posti=Math.min(50,Math.max(1,+m[1]));s=s.replace(m[0],' ').trim()}
+    if((m=s.match(/\s*\(([^()]*)\)\s*$/))){nota=m[1].trim();s=s.slice(0,m.index).trim()}
+    else if((m=s.match(/\s+[-–—]\s+(.+)$/))){nota=m[1].trim();s=s.slice(0,m.index).trim()}
+    if((m=s.match(/\s*[x×]\s*(\d{1,2})\s*$/i))){posti=Math.min(50,Math.max(1,+m[1]));s=s.slice(0,m.index).trim()}
+    if(!s)continue;
+    const key=(cat+'|'+s).toLowerCase();
+    const dup=seen.has(key)||items.some(i=>i.categoria.toLowerCase()===String(cat).toLowerCase()&&i.voce.toLowerCase()===s.toLowerCase());
+    seen.add(key);
+    out.push({cat,voce:s.slice(0,80),nota:nota.slice(0,140),posti,dup});
+  }
+  return out;
+}
+function addCat(){const sel=$('#aCat').value;return sel==='__new'?$('#aNewCat').value.trim():sel}
+function updatePreview(){
+  const box=$('#addPrev');if(!box)return;
+  const rows=parseBulk($('#aText').value,addCat()),ok=rows.filter(r=>!r.dup&&r.cat),dup=rows.filter(r=>r.dup),nocat=rows.filter(r=>!r.dup&&!r.cat);
+  const by={};for(const r of ok)(by[r.cat]=by[r.cat]||[]).push(r);
+  box.innerHTML=!rows.length?'':
+    Object.entries(by).map(([c,l])=>`<div><b>${esc(c)}</b>${cats.includes(c)?'':' <span class="qty">nuova</span>'}: ${l.map(r=>esc(r.voce)+(r.posti>1?` <span class="qty">×${r.posti}</span>`:'')+(r.nota?` <i>(${esc(r.nota)})</i>`:'')).join(', ')}</div>`).join('')+
+    (dup.length?`<div class="note">Già in lista, le salto: ${dup.map(r=>esc(r.voce)).join(', ')}</div>`:'')+
+    (nocat.length?`<div class="err">Scegli una categoria per: ${nocat.map(r=>esc(r.voce)).join(', ')}</div>`:'');
+  const b=$('#addBtn');b.disabled=!ok.length;b.textContent=ok.length===1?'Aggiungi 1 voce':`Aggiungi ${ok.length||''} voci`.replace('  ',' ');
+}
+
 function renderAdmin(){
   if(!pin){$('#adminBox').innerHTML='';return}
+  // conserva quello che l'organizzatore sta scrivendo (la lista si aggiorna ogni 20 secondi)
+  const keep={cat:$('#aCat')?.value,newCat:$('#aNewCat')?.value,text:$('#aText')?.value,focus:document.activeElement?.id,
+    s:document.activeElement?.selectionStart,e:document.activeElement?.selectionEnd};
   const taken=items.reduce((s,i)=>s+n(i),0),tot=items.reduce((s,i)=>s+i.posti,0);
   $('#adminBox').innerHTML=`<section class="admin"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h2>Area organizzatori</h2><button class="ghost small" id="logout">Esci</button></div>
-  <h3>Aggiungi una voce</h3>
+  <h3>Aggiungi voci</h3>
   <form id="fAdd"><div class="grid"><div><label for="aCat">Categoria</label><select id="aCat">${catOptions()}</select></div>
   <div id="newCatW" hidden><label for="aNewCat">Nome nuova categoria</label><input id="aNewCat" maxlength="60"></div></div>
-  <div class="grid"><div><label for="aVoce">Voce da portare</label><input id="aVoce" maxlength="80" required placeholder="es. Torta salata"></div>
-  <div><label for="aNota">Nota (facoltativa)</label><input id="aNota" maxlength="140" placeholder="es. 2-3 bottiglie"></div></div>
-  <div class="grid"><div><label for="aPosti">Quante persone possono portarla</label><input id="aPosti" type="number" min="1" max="50" value="1" required inputmode="numeric"></div></div>
-  <div class="row"><button class="go">Aggiungi voce</button></div></form>
+  <label for="aText">Una voce per riga</label>
+  <textarea id="aText" rows="5" placeholder="Torta salata x3&#10;Prosecco x2 (2-3 bottiglie)&#10;Dolci:&#10;Pandoro" style="width:100%;font:16px/1.5 'Open Sans',sans-serif;padding:11px 12px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);resize:vertical"></textarea>
+  <p class="note" style="margin-top:4px"><b>x3</b> alla fine = 3 persone possono portarla · tra <b>(parentesi)</b> = nota · una riga che finisce con <b>:</b> cambia categoria per le righe sotto. Puoi incollare una lista intera.</p>
+  <div id="addPrev" style="margin-top:10px;display:grid;gap:4px"></div>
+  <div class="row"><button class="go" id="addBtn" disabled>Aggiungi voci</button></div></form>
   <p class="note">Per assegnare, modificare o eliminare usa i pulsanti accanto a ogni voce. Per liberare il posto di qualcuno premi la × accanto al suo nome.</p>
   <h3>Categorie</h3>
   <ul class="cats">${cats.map((c,k)=>`<li><b>${esc(c)}</b><button class="ghost small" data-cup="${k}" ${k?'':'disabled'} aria-label="Sposta su ${esc(c)}">↑</button><button class="ghost small" data-cdown="${k}" ${k<cats.length-1?'':'disabled'} aria-label="Sposta giù ${esc(c)}">↓</button><button class="ghost small" data-cren="${k}">Rinomina</button><button class="ghost small" data-cdel="${k}">Elimina</button></li>`).join('')}</ul>
   <h3>Riepiloghi</h3>
   <div class="row" style="justify-content:flex-start;margin-top:8px"><button class="ghost small" id="copy">Copia chi porta cosa (${taken})</button><button class="ghost small" id="copyFree">Copia voci libere (${tot-taken})</button></div>
   <p class="note">I testi copiati sono pronti da incollare su WhatsApp.</p></section>`;
+  if(keep.cat!=null){
+    if([...$('#aCat').options].some(o=>o.value===keep.cat))$('#aCat').value=keep.cat;
+    $('#aNewCat').value=keep.newCat||'';$('#newCatW').hidden=$('#aCat').value!=='__new';
+    $('#aText').value=keep.text||'';
+    const f=keep.focus&&document.getElementById(keep.focus);
+    if(f&&$('#adminBox').contains(f)){f.focus();try{if(keep.s!=null)f.setSelectionRange(keep.s,keep.e)}catch(e){}}
+  }
+  updatePreview();
 }
 
 async function load(){
@@ -371,9 +414,10 @@ document.addEventListener('click',async e=>{
 });
 
 document.addEventListener('change',e=>{
-  if(e.target.id==='aCat')$('#newCatW').hidden=e.target.value!=='__new';
+  if(e.target.id==='aCat'){$('#newCatW').hidden=e.target.value!=='__new';updatePreview()}
   if(e.target.id==='eCat')$('#eNewCatW').hidden=e.target.value!=='__new';
 });
+document.addEventListener('input',e=>{if(e.target.id==='aText'||e.target.id==='aNewCat')updatePreview()});
 
 $('#fClaim').addEventListener('submit',async e=>{
   e.preventDefault();if(busy||!current)return;
@@ -427,9 +471,20 @@ $('#fCat').addEventListener('submit',async e=>{
 
 document.addEventListener('submit',async e=>{
   if(e.target.id!=='fAdd')return;e.preventDefault();
-  const sel=$('#aCat').value,cat=sel==='__new'?$('#aNewCat').value.trim():sel;
-  if(!cat){toast('Scrivi il nome della categoria');return}
-  await adminCall('apericena_admin_aggiungi',{p_categoria:cat,p_voce:$('#aVoce').value,p_nota:$('#aNota').value,p_posti:+$('#aPosti').value||1},'Voce aggiunta.');
+  if(busy)return;
+  const rows=parseBulk($('#aText').value,addCat()).filter(r=>!r.dup&&r.cat);
+  if(!rows.length){toast('Scrivi almeno una voce');return}
+  busy=true;const b=$('#addBtn');b.disabled=true;
+  let ok=0;const fail=[];
+  for(const r of rows){
+    b.textContent=`Aggiungo ${ok+fail.length+1} di ${rows.length}…`;
+    try{await rpc('apericena_admin_aggiungi',{p_pin:pin,p_categoria:r.cat,p_voce:r.voce,p_nota:r.nota,p_posti:r.posti});ok++}
+    catch(err){fail.push(r.voce)}
+  }
+  busy=false;
+  $('#aText').value=fail.join('\n');
+  toast(fail.length?`Aggiunte ${ok}. Non riuscite: ${fail.join(', ')} (le trovi ancora nel campo)`:(ok===1?'Voce aggiunta.':`Aggiunte ${ok} voci.`));
+  await load();
 });
 
 $('#fPin').addEventListener('submit',async e=>{
