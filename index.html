@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apericena Monteverde · Cosa porti?</title>
+<meta name="description" content="La Fucina delle Feste, venerdì 11 dicembre: scegli cosa portare all'apericena Monteverde.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@600;700;800&family=Open+Sans:wght@400;600;700&family=Playwrite+IT+Moderna&display=swap" rel="stylesheet">
+<style>
+/* VOICE festosa e calda, come la locandina. IDEA il tavolo del buffet: ogni voce è un segnaposto da prendere.
+   PICTURE omini di pan di zenzero e stelle dorate. COLOUR crema, marrone pan di zenzero, rosso Natale.
+   TYPE League Spartan per i titoli, corsivo Playwrite IT per il motto, Open Sans per il testo. LAYOUT una colonna. */
+:root{--bg:#f5edd2;--card:#fffaf0;--brown:#7a4900;--red:#bd0000;--ink:#3b2a14;--muted:#7d6a4f;--line:#e6d8b4;--gold:#d8b96b;--ok:#2f7d32;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Open Sans',system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 64px}
+header{position:relative;text-align:center;padding:44px 8px 28px}
+.star{position:absolute;fill:var(--gold);opacity:.7}
+.kicker{font:700 clamp(22px,5vw,30px)/1.1 'League Spartan',sans-serif;color:var(--red);margin:0}
+h1{font:800 clamp(40px,11vw,72px)/.98 'League Spartan',sans-serif;color:var(--brown);margin:12px 0 18px;letter-spacing:.01em;text-shadow:0 3px 8px rgba(122,73,0,.18)}
+.date{display:inline-block;background:var(--red);color:#fff;font:700 clamp(16px,4vw,22px)/1 'League Spartan',sans-serif;padding:12px 20px 10px;border-radius:12px}
+.motto{font-family:'Playwrite IT Moderna',cursive;color:var(--red);font-size:clamp(15px,3.6vw,19px);line-height:1.9;margin:20px auto 6px;max-width:30ch}
+.where{color:var(--red);margin:6px 0 0;font-size:17px}
+.gb{position:absolute;width:clamp(56px,14vw,96px);bottom:-10px}
+.gb.l{left:0;transform:rotate(-18deg)}.gb.r{right:0;transform:rotate(16deg)}
+.status{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px 18px;margin:18px 0 8px}
+.status h2{font:700 20px/1.2 'League Spartan',sans-serif;color:var(--brown);margin:0 0 8px}
+.bar{height:12px;background:var(--line);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--red),#e2504a);border-radius:999px;transition:width .5s}
+.mine{background:var(--brown);color:#fff;border-radius:16px;padding:16px 18px;margin:12px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.mine b{font:700 20px/1.2 'League Spartan',sans-serif}
+.note{color:var(--muted);font-size:14px;margin:6px 0 0}
+.cat{margin-top:26px}
+.cat h3{font:700 22px/1.2 'League Spartan',sans-serif;color:var(--red);margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.cat h3 small{font:600 13px 'Open Sans',sans-serif;color:var(--muted)}
+.item{display:flex;align-items:center;gap:12px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.item .t{flex:1}
+.item .v{font-weight:700}
+.item .n{font-size:13px;color:var(--muted)}
+.item.taken{background:transparent;border-style:dashed}
+.item.taken .v{text-decoration:line-through;color:var(--muted)}
+.item.taken .who{font-size:14px;color:var(--brown);font-weight:600}
+.item.me{border-color:var(--brown);border-style:solid;background:#fff3d6}
+.item.me .v{text-decoration:none;color:var(--ink)}
+button{font:inherit;cursor:pointer;border-radius:10px;border:0;min-height:44px;padding:0 16px;font-weight:700}
+.go{background:var(--red);color:#fff;white-space:nowrap}
+.go:disabled{background:#d9c9a3;color:#fff;cursor:not-allowed}
+.ghost{background:transparent;border:2px solid currentColor;color:inherit}
+.small{min-height:36px;padding:0 10px;font-size:13px}
+:focus-visible{outline:3px solid var(--brown);outline-offset:2px}
+.dlg{position:fixed;inset:0;background:rgba(59,42,20,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.dlg.open{display:flex}
+.box{background:var(--card);border-radius:18px;padding:22px;max-width:420px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.box h4{font:700 22px/1.2 'League Spartan',sans-serif;color:var(--brown);margin:0 0 6px}
+label{display:block;font-weight:600;margin:14px 0 6px}
+input,select{width:100%;font:16px 'Open Sans',sans-serif;padding:11px 12px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.row{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.err{color:var(--red);font-weight:600;font-size:14px;min-height:20px;margin:8px 0 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;transition:transform .3s;z-index:20;max-width:90vw}
+.toast.show{transform:translateX(-50%) translateY(0)}
+footer{text-align:center;margin-top:40px;color:var(--muted);font-size:14px}
+footer a{color:var(--brown)}
+.admin{background:#fff;border:3px solid var(--brown);border-radius:16px;padding:16px 18px;margin:18px 0}
+.admin h2{font:700 22px/1.2 'League Spartan',sans-serif;color:var(--brown);margin:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.item{flex-wrap:wrap}.item .go{width:100%}}
+.loading{text-align:center;color:var(--muted);padding:30px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="ginger" viewBox="0 0 100 110">
+      <path d="M50 4c11 0 19 8 19 18 0 5-2 9-4 12 9 1 22 3 27 10 3 5 0 11-6 11-5 0-13-3-18-4l9 30c2 6 6 13 4 18-2 6-10 7-14 2l-17-20-17 20c-4 5-12 4-14-2-2-5 2-12 4-18l9-30c-5 1-13 4-18 4-6 0-9-6-6-11 5-7 18-9 27-10-2-3-4-7-4-12C31 12 39 4 50 4z" fill="#c97a40" stroke="#a65a24" stroke-width="3"/>
+      <path d="M38 22c0-7 5-12 12-12s12 5 12 12M14 48c6-4 14-4 20-3M86 48c-6-4-14-4-20-3M30 96c3-6 7-11 11-15M70 96c-3-6-7-11-11-15" fill="none" stroke="#fbe9cc" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="44" cy="20" r="3" fill="#fbe9cc"/><circle cx="56" cy="20" r="3" fill="#fbe9cc"/>
+      <path d="M43 27q7 6 14 0" fill="none" stroke="#fbe9cc" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="50" cy="46" r="3.5" fill="#d62828"/><circle cx="50" cy="57" r="3.5" fill="#d62828"/><circle cx="50" cy="68" r="3.5" fill="#d62828"/>
+    </symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <header>
+    <svg class="star" style="left:2%;top:14px;width:34px;transform:rotate(-12deg)"><use href="#star"/></svg>
+    <svg class="star" style="left:13%;top:64px;width:20px"><use href="#star"/></svg>
+    <svg class="star" style="right:4%;top:8px;width:40px;transform:rotate(14deg)"><use href="#star"/></svg>
+    <svg class="star" style="right:15%;top:76px;width:22px"><use href="#star"/></svg>
+    <p class="kicker">La Fucina delle Feste</p>
+    <h1>APERICENA<br>MONTEVERDE</h1>
+    <span class="date">venerdì 11 dicembre · 19:30–23:00</span>
+    <p class="motto">Ognuno porta qualcosa di buono: insieme apparecchiamo la tavola!</p>
+    <p class="where">📍 Fucina dei Sogni · Via Zenatello 1, Caldiero</p>
+  </header>
+
+  <section class="status" id="status" aria-live="polite">
+    <h2>Cosa porti?</h2>
+    <p style="margin:0 0 10px">Scegli <b>una</b> voce libera e scrivi il tuo nome: sparirà dalla lista degli altri. Se prepari qualcosa in casa, porta un biglietto con gli ingredienti.</p>
+    <div class="bar"><i id="barFill" style="width:0"></i></div>
+    <p class="note" id="count">Carico la lista…</p>
+  </section>
+
+  <div id="mineBox"></div>
+  <div id="adminBox"></div>
+  <main id="list"><p class="loading">Carico la lista…</p></main>
+
+  <footer>
+    <svg width="48" height="52" aria-hidden="true"><use href="#ginger"/></svg>
+    <p>Cooperativa Monteverde · con te impresa per il bene comune</p>
+    <p><a href="#admin" id="adminLink">Area organizzatori</a></p>
+  </footer>
+</div>
+
+<div class="dlg" id="dlgClaim" role="dialog" aria-modal="true" aria-labelledby="dcT">
+  <form class="box" id="fClaim">
+    <h4 id="dcT">Porti tu questa voce?</h4>
+    <p id="dcItem" style="margin:0;font-weight:700;color:var(--red)"></p>
+    <label for="nome">Il tuo nome e cognome</label>
+    <input id="nome" autocomplete="name" maxlength="60" required placeholder="es. Giulia Rossi">
+    <p class="err" id="dcErr"></p>
+    <div class="row"><button type="button" class="ghost" data-close>Annulla</button><button class="go" id="dcOk">Sì, lo porto io</button></div>
+  </form>
+</div>
+
+<div class="dlg" id="dlgPin" role="dialog" aria-modal="true" aria-labelledby="dpT">
+  <form class="box" id="fPin">
+    <h4 id="dpT">Area organizzatori</h4>
+    <label for="pin">PIN</label>
+    <input id="pin" inputmode="numeric" autocomplete="off" maxlength="12" required>
+    <p class="err" id="dpErr"></p>
+    <div class="row"><button type="button" class="ghost" data-close>Chiudi</button><button class="go">Entra</button></div>
+  </form>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const URL_='https://hjtztmclznhmmcjcvqho.supabase.co/rest/v1/rpc/';
+const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhqdHp0bWNsem5obW1jamN2cWhvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg0ODM3NjAsImV4cCI6MjA3NDA1OTc2MH0.FotbYgFuwFD8KZn0DwvG0hTvzTEBSWkK7e0R4_6D8Q4';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const sget=k=>{try{return sessionStorage.getItem(k)}catch(e){return null}};
+const sset=(k,v)=>{try{v==null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}};
+
+async function rpc(fn,args={}){
+  const r=await fetch(URL_+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});
+  const d=await r.json().catch(()=>null);
+  if(!r.ok)throw new Error((d&&d.message)||'Errore di connessione');
+  return d;
+}
+
+let items=[],claim=store.get('apericena_claim'),pin=sget('apericena_pin'),current=null,busy=false;
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('show'),3200)}
+
+function render(){
+  const taken=items.filter(i=>i.preso_da).length;
+  $('#barFill').style.width=(items.length?taken/items.length*100:0)+'%';
+  $('#count').textContent=items.length?`${taken} voci prese su ${items.length} · ne restano ${items.length-taken}`:'Nessuna voce in lista per ora.';
+  const mineItem=claim&&items.find(i=>i.id===claim.id&&i.preso_da);
+  if(claim&&items.length&&!mineItem){store.del('apericena_claim');claim=null}
+  $('#mineBox').innerHTML=mineItem?`<div class="mine"><div><div style="font-size:14px;opacity:.85">Hai scelto di portare</div><b>${esc(mineItem.voce)}</b></div><button class="ghost small" id="undo">Cambia idea</button></div>`:'';
+  const cats=[];const by={};
+  for(const i of items){if(!by[i.categoria]){by[i.categoria]=[];cats.push(i.categoria)}by[i.categoria].push(i)}
+  $('#list').innerHTML=cats.length?cats.map(c=>{
+    const l=by[c],free=l.filter(i=>!i.preso_da).length;
+    return `<section class="cat"><h3>${esc(c)} <small>${free?free+' libere':'tutto preso'}</small></h3>${l.map(i=>{
+      const me=claim&&claim.id===i.id;
+      const adm=pin?`<button class="ghost small" data-free="${esc(i.id)}" ${i.preso_da?'':'hidden'}>Libera</button><button class="ghost small" data-del="${esc(i.id)}">Elimina</button>`:'';
+      return `<div class="item ${i.preso_da?'taken':''} ${me?'me':''}"><div class="t"><div class="v">${esc(i.voce)}</div>${i.nota?`<div class="n">${esc(i.nota)}</div>`:''}${i.preso_da?`<div class="who">${me?'La porti tu':'La porta '+esc(i.preso_da)}</div>`:''}</div>${i.preso_da?'':`<button class="go" data-take="${esc(i.id)}" ${mineItem&&!pin?'disabled title="Hai già scelto una voce"':''}>Lo porto io</button>`}${adm}</div>`}).join('')}</section>`}).join(''):'<p class="loading">La lista è vuota.</p>';
+  renderAdmin(cats);
+}
+
+function renderAdmin(cats){
+  if(!pin){$('#adminBox').innerHTML='';return}
+  const taken=items.filter(i=>i.preso_da);
+  $('#adminBox').innerHTML=`<section class="admin"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h2>Area organizzatori</h2><button class="ghost small" id="logout">Esci</button></div>
+  <form id="fAdd"><div class="grid"><div><label for="aCat">Categoria</label><select id="aCat">${cats.map(c=>`<option>${esc(c)}</option>`).join('')}<option value="__new">+ Nuova categoria…</option></select></div>
+  <div id="newCatW" hidden><label for="aNewCat">Nome nuova categoria</label><input id="aNewCat" maxlength="60"></div></div>
+  <div class="grid"><div><label for="aVoce">Voce da portare</label><input id="aVoce" maxlength="80" required placeholder="es. Torta salata"></div>
+  <div><label for="aNota">Nota (facoltativa)</label><input id="aNota" maxlength="140" placeholder="es. 2-3 bottiglie"></div></div>
+  <div class="row"><button class="go">Aggiungi voce</button></div></form>
+  <p class="note">Per elimina e libera usa i pulsanti accanto a ogni voce nella lista qui sotto.</p>
+  <div class="row" style="justify-content:flex-start"><button class="ghost small" id="copy">Copia riepilogo (${taken.length})</button></div></section>`;
+}
+
+async function load(){
+  try{items=await rpc('apericena_lista');render()}
+  catch(e){if(!items.length)$('#list').innerHTML='<p class="loading">Non riesco a caricare la lista. Controlla la connessione e ricarica la pagina.</p>'}
+}
+
+function openD(id){$(id).classList.add('open');const f=$(id+' input');setTimeout(()=>f&&f.focus(),50)}
+function closeD(){document.querySelectorAll('.dlg').forEach(d=>d.classList.remove('open'))}
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeD));
+document.querySelectorAll('.dlg').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)closeD()}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeD()});
+
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.take){
+    current=items.find(i=>i.id===t.dataset.take);if(!current)return;
+    $('#dcItem').textContent=current.voce+(current.nota?' · '+current.nota:'');
+    $('#nome').value=store.get('apericena_nome')||'';$('#dcErr').textContent='';openD('#dlgClaim');
+  }else if(t.id==='undo'){
+    if(busy)return;busy=true;
+    try{await rpc('apericena_annulla',{p_id:claim.id,p_token:claim.token});store.del('apericena_claim');claim=null;toast('Fatto: la voce è di nuovo libera.');await load()}
+    catch(err){toast(err.message)}finally{busy=false}
+  }else if(t.dataset.del){
+    const it=items.find(i=>i.id===t.dataset.del);
+    if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Sicuro?';setTimeout(()=>{t.dataset.sure='';t.textContent='Elimina'},3000);return}
+    try{await rpc('apericena_admin_elimina',{p_pin:pin,p_id:t.dataset.del});toast('Eliminata: '+(it?it.voce:''));await load()}catch(err){toast(err.message)}
+  }else if(t.dataset.free){
+    try{await rpc('apericena_admin_libera',{p_pin:pin,p_id:t.dataset.free});toast('Voce liberata.');await load()}catch(err){toast(err.message)}
+  }else if(t.id==='logout'){
+    pin=null;sset('apericena_pin',null);history.replaceState(null,'',location.pathname);render();
+  }else if(t.id==='copy'){
+    const txt=items.filter(i=>i.preso_da).map(i=>`${i.categoria} – ${i.voce}: ${i.preso_da}`).join('\n');
+    try{await navigator.clipboard.writeText(txt);toast('Riepilogo copiato.')}catch(err){toast('Copia non riuscita')}
+  }
+});
+
+document.addEventListener('change',e=>{if(e.target.id==='aCat')$('#newCatW').hidden=e.target.value!=='__new'});
+
+$('#fClaim').addEventListener('submit',async e=>{
+  e.preventDefault();if(busy||!current)return;
+  const nome=$('#nome').value.trim();
+  if(nome.length<2){$('#dcErr').textContent='Scrivi il tuo nome.';return}
+  busy=true;$('#dcOk').disabled=true;
+  try{
+    const tok=await rpc('apericena_prenota',{p_id:current.id,p_nome:nome});
+    store.set('apericena_nome',nome);
+    if(!tok){closeD();toast('Peccato, qualcuno l\'ha appena presa! Scegline un\'altra.');}
+    else{claim={id:current.id,token:tok};store.set('apericena_claim',claim);closeD();toast('Grazie '+nome.split(' ')[0]+'! Ci vediamo l\'11 dicembre.')}
+    await load();
+  }catch(err){$('#dcErr').textContent=err.message}
+  finally{busy=false;$('#dcOk').disabled=false}
+});
+
+document.addEventListener('submit',async e=>{
+  if(e.target.id!=='fAdd')return;e.preventDefault();
+  const sel=$('#aCat').value,cat=sel==='__new'?$('#aNewCat').value.trim():sel;
+  if(!cat){toast('Scrivi il nome della categoria');return}
+  try{await rpc('apericena_admin_aggiungi',{p_pin:pin,p_categoria:cat,p_voce:$('#aVoce').value,p_nota:$('#aNota').value});toast('Voce aggiunta.');await load()}
+  catch(err){toast(err.message)}
+});
+
+$('#fPin').addEventListener('submit',async e=>{
+  e.preventDefault();const p=$('#pin').value.trim();
+  try{if(await rpc('apericena_admin_check',{p_pin:p})){pin=p;sset('apericena_pin',p);closeD();render();toast('Accesso effettuato.')}else $('#dpErr').textContent='PIN non corretto.'}
+  catch(err){$('#dpErr').textContent=err.message}
+});
+
+function route(){if(location.hash==='#admin'&&!pin){$('#pin').value='';$('#dpErr').textContent='';openD('#dlgPin')}}
+window.addEventListener('hashchange',route);
+
+load().then(route);
+setInterval(()=>{if(!document.hidden&&!document.querySelector('.dlg.open'))load()},20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+}
+</script>
+</body>
+</html>
