@@ -35,6 +35,9 @@ h1{font:800 clamp(40px,11vw,72px)/.98 'League Spartan',sans-serif;color:var(--br
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--red),#e2504a);border-radius:999px;transition:width .5s}
 .mine{background:var(--brown);color:#fff;border-radius:16px;padding:16px 18px;margin:12px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
 .mine b{font:700 20px/1.2 'League Spartan',sans-serif}
+.mine ul{list-style:none;margin:6px 0 0;padding:0;width:100%}
+.mine li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid rgba(255,255,255,.2)}
+.mine li:first-child{border-top:0}
 .note{color:var(--muted);font-size:14px;margin:6px 0 0}
 .cat{margin-top:26px}
 .cat h3{font:700 22px/1.2 'League Spartan',sans-serif;color:var(--red);margin:0 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -127,7 +130,7 @@ footer a{color:var(--brown)}
 
   <section class="status" id="status" aria-live="polite">
     <h2>Cosa porti?</h2>
-    <p style="margin:0 0 10px">Scegli <b>una</b> voce libera e scrivi il tuo nome: quando una voce è al completo, gli altri non possono più sceglierla. Se prepari qualcosa in casa, porta un biglietto con gli ingredienti.</p>
+    <p style="margin:0 0 10px">Scegli una voce libera e scrivi il tuo nome (puoi segnarti anche su più voci): quando una voce è al completo, gli altri non possono più sceglierla. Se prepari qualcosa in casa, porta un biglietto con gli ingredienti.</p>
     <div class="bar"><i id="barFill" style="width:0"></i></div>
     <p class="note" id="count">Carico la lista…</p>
   </section>
@@ -230,7 +233,11 @@ async function rpc(fn,args={}){
   return d;
 }
 
-let items=[],cats=[],claim=store.get('apericena_claim'),pin=sget('apericena_pin'),current=null,target=null,catTarget=null,delMode=null,busy=false,hidden=false;
+// prenotazioni fatte da questo dispositivo: [{id: voce, token, nome}] (migra il vecchio formato a una sola voce)
+let claims=store.get('apericena_claims');
+if(!Array.isArray(claims)){const old=store.get('apericena_claim');claims=old&&old.id?[old]:[];store.set('apericena_claims',claims);store.del('apericena_claim')}
+const saveClaims=()=>store.set('apericena_claims',claims);
+let items=[],cats=[],pin=sget('apericena_pin'),current=null,target=null,catTarget=null,delMode=null,busy=false,hidden=false;
 
 const n=i=>i.prenotazioni.length;            // prenotazioni prese
 const full=i=>n(i)>=i.posti;                  // voce al completo
@@ -239,20 +246,16 @@ const names=i=>i.prenotazioni.map(p=>p.nome);
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('show'),3200)}
 
-function mineOf(){
-  if(!claim)return null;
-  const it=items.find(i=>i.id===claim.id);
-  if(!it)return null;
-  return it.prenotazioni.some(p=>p.mia)?it:null;
-}
+function minesOf(){return items.filter(mineItem_)}
 
 function render(){
   const tot=items.reduce((s,i)=>s+i.posti,0),taken=items.reduce((s,i)=>s+n(i),0);
   $('#barFill').style.width=(tot?taken/tot*100:0)+'%';
   $('#count').textContent=items.length?`${taken} ${taken===1?'posto preso':'posti presi'} su ${tot} · ne restano ${tot-taken}`:'Nessuna voce in lista per ora.';
-  const mineItem=mineOf();
-  if(claim&&items.length&&!mineItem){store.del('apericena_claim');claim=null}
-  $('#mineBox').innerHTML=mineItem?`<div class="mine"><div><div style="font-size:14px;opacity:.85">Hai scelto di portare</div><b>${esc(mineItem.voce)}</b></div><button class="ghost small" id="undo">Cambia idea</button></div>`:'';
+  // dimentica le prenotazioni che non esistono più (es. liberate dagli organizzatori)
+  if(items.length){const k=claims.filter(c=>items.some(i=>i.id===c.id&&i.prenotazioni.some(p=>p.mia)));if(k.length!==claims.length){claims=k;saveClaims()}}
+  const mine=minesOf();
+  $('#mineBox').innerHTML=mine.length?`<div class="mine"><div style="font-size:14px;opacity:.85">Hai scelto di portare</div><ul>${mine.map(i=>`<li><b>${esc(i.voce)}</b><button class="ghost small" data-undo="${esc(i.id)}" aria-label="Cambia idea su ${esc(i.voce)}">Cambia idea</button></li>`).join('')}</ul></div>`:'';
   cats=[];const by={};
   for(const i of items){if(!by[i.categoria]){by[i.categoria]=[];cats.push(i.categoria)}by[i.categoria].push(i)}
   $('#list').innerHTML=cats.length?cats.map(c=>{
@@ -273,11 +276,11 @@ function itemHtml(i){
       :`<div class="who">${k===1?(me?'La porti tu':'La porta '+list):'La portano: '+list}</div>`;
   }
   // in modalità organizzatori: un solo pulsante "Gestisci" al posto di "Lo porto io"
-  const take=pin||isFull?'':`<button class="go" data-take="${esc(i.id)}" ${mineOf()?'disabled title="Hai già scelto una voce"':''}>Lo porto io</button>`;
+  const take=pin||isFull||me?'':`<button class="go" data-take="${esc(i.id)}" >Lo porto io</button>`;
   const adm=pin?`<button class="ghost small manage" data-edit="${esc(i.id)}" aria-label="Gestisci ${esc(i.voce)}">Gestisci</button>`:'';
   return `<div class="item ${isFull?'taken':''} ${me?'me':''}"><div class="t"><div class="v">${esc(i.voce)}${qty}</div>${i.nota?`<div class="n">${esc(i.nota)}</div>`:''}${who}</div>${take}${adm}</div>`;
 }
-function mineItem_(i){return !!(claim&&claim.id===i.id&&i.prenotazioni.some(p=>p.mia))}
+function mineItem_(i){return claims.some(c=>c.id===i.id)&&i.prenotazioni.some(p=>p.mia)}
 
 function catOptions(sel){return cats.map(c=>`<option ${c===sel?'selected':''}>${esc(c)}</option>`).join('')+'<option value="__new">+ Nuova categoria…</option>'}
 
@@ -467,7 +470,7 @@ function renderAdmin(){
 }
 
 async function load(){
-  try{const r=await rpc('apericena_lista2',{p_pin:pin,p_token:claim?.token||null});items=r.voci;hidden=!!r.nascosti;render()}
+  try{const r=await rpc('apericena_lista3',{p_pin:pin,p_tokens:claims.map(c=>c.token)});items=r.voci;hidden=!!r.nascosti;render()}
   catch(e){if(!items.length)$('#list').innerHTML='<p class="loading">Non riesco a caricare la lista. Controlla la connessione e ricarica la pagina.</p>'}
 }
 
@@ -505,9 +508,10 @@ document.addEventListener('click',async e=>{
     current=items.find(i=>i.id===d.take);if(!current)return;
     $('#dcItem').textContent=current.voce+(current.nota?' · '+current.nota:'');
     $('#nome').value=store.get('apericena_nome')||'';$('#dcErr').textContent='';openD('#dlgClaim');
-  }else if(t.id==='undo'){
-    if(busy||!claim)return;busy=true;
-    try{const ok=await rpc('apericena_annulla',{p_id:claim.id,p_token:claim.token});store.del('apericena_claim');claim=null;toast(ok?'Fatto: il posto è di nuovo libero.':'La prenotazione era già stata tolta.');await load()}
+  }else if(d.undo){
+    const c=claims.find(c=>c.id===d.undo);
+    if(busy||!c)return;busy=true;
+    try{const ok=await rpc('apericena_annulla',{p_id:c.id,p_token:c.token});claims=claims.filter(x=>x!==c);saveClaims();toast(ok?'Fatto: il posto è di nuovo libero.':'La prenotazione era già stata tolta.');await load()}
     catch(err){toast(err.message)}finally{busy=false}
   }else if(d.tab){
     sset('apericena_tab',d.tab);
@@ -585,7 +589,7 @@ $('#fClaim').addEventListener('submit',async e=>{
     const tok=await rpc('apericena_prenota',{p_id:current.id,p_nome:nome});
     store.set('apericena_nome',nome);
     if(!tok){closeD();toast('Peccato, qualcuno ha appena preso l\'ultimo posto! Scegli un\'altra voce.');}
-    else{claim={id:current.id,token:tok,nome:nome.slice(0,60)};store.set('apericena_claim',claim);closeD();toast('Grazie '+nome.split(' ')[0]+'! Ci vediamo l\'11 dicembre.')}
+    else{claims.push({id:current.id,token:tok,nome:nome.slice(0,60)});saveClaims();closeD();toast('Grazie '+nome.split(' ')[0]+'! Ci vediamo l\'11 dicembre.')}
     await load();
   }catch(err){$('#dcErr').textContent=err.message}
   finally{busy=false;$('#dcOk').disabled=false}
